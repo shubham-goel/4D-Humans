@@ -1,5 +1,6 @@
 import os
-if 'PYOPENGL_PLATFORM' not in os.environ:
+import sys
+if 'PYOPENGL_PLATFORM' not in os.environ and sys.platform.startswith('linux'):
     os.environ['PYOPENGL_PLATFORM'] = 'egl'
 import torch
 from torchvision.utils import make_grid
