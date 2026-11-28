@@ -137,7 +137,13 @@ class Evaluator:
         Returns:
             Dict: Dictionary of evaluation metrics.
         """
-        d1 = {metric: getattr(self, metric)[:self.counter].mean() for metric in self.metrics}
+        if self.counter == 0:
+            d1 = {metric: float('nan') for metric in self.metrics}
+        else:
+            d1 = {
+                metric: getattr(self, metric)[:self.counter].mean()
+                for metric in self.metrics
+            }
         if self.pck_evaluator is not None:
             d2 = self.pck_evaluator.get_metrics_dict()
             d1.update(d2)
@@ -264,6 +270,8 @@ class EvaluatorPCK:
         return metrics
 
     def compute_pcks(self):
+        if self.counter == 0 or not self.pred_kp_2d:
+            return []
         pred_kp_2d = np.concatenate(self.pred_kp_2d, axis=0)
         gt_kp_2d = np.concatenate(self.gt_kp_2d, axis=0)
         gt_conf_2d = np.concatenate(self.gt_conf_2d, axis=0)
