@@ -10,6 +10,7 @@ def download_models(folder=CACHE_DIR_4DHUMANS):
     """Download checkpoints and files for running inference.
     """
     import os
+    import tarfile
     os.makedirs(folder, exist_ok=True)
     download_files = {
         "hmr2_data.tar.gz"      : ["https://www.cs.utexas.edu/~pavlakos/4dhumans/hmr2_data.tar.gz", folder],
@@ -23,10 +24,14 @@ def download_models(folder=CACHE_DIR_4DHUMANS):
             output = cache_url(url[0], output_path)
             assert os.path.exists(output_path), f"{output} does not exist"
 
-            # if ends with tar.gz, tar -xzf
+            # Extract .tar.gz via Python tarfile for cross-platform support
             if file_name.endswith(".tar.gz"):
                 print("Extracting file: " + file_name)
-                os.system("tar -xvf " + output_path + " -C " + url[1])
+                extract_kwargs = (
+                    {"filter": "data"} if hasattr(tarfile, "data_filter") else {}
+                )
+                with tarfile.open(output_path, "r:gz") as tar:
+                    tar.extractall(path=url[1], **extract_kwargs)
 
 def check_smpl_exists():
     import os
@@ -40,6 +45,7 @@ def check_smpl_exists():
 
     # Code edxpects SMPL model at CACHE_DIR_4DHUMANS/data/smpl/SMPL_NEUTRAL.pkl. Copy there if needed
     if (not candidates_exist[0]) and candidates_exist[1]:
+        os.makedirs(os.path.dirname(candidates[0]), exist_ok=True)
         convert_pkl(candidates[1], candidates[0])
 
     return True
