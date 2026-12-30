@@ -161,7 +161,7 @@ class Evaluator:
         gt_keypoints_3d = batch['keypoints_3d'][:, :, :-1].unsqueeze(1).repeat(1, num_samples, 1, 1)
 
         # Align predictions and ground truth such that the pelvis location is at the origin
-        pred_keypoints_3d -= pred_keypoints_3d[:, :, [self.pelvis_ind]]
+        pred_keypoints_3d = pred_keypoints_3d - pred_keypoints_3d[:, :, [self.pelvis_ind]]
         gt_keypoints_3d -= gt_keypoints_3d[:, :, [self.pelvis_ind]]
 
         # Compute joint errors
@@ -184,8 +184,8 @@ class Evaluator:
 
         # Compute joint errors after optimization, if available.
         if opt_output is not None:
-            opt_keypoints_3d = opt_output['model_joints']
-            opt_keypoints_3d -= opt_keypoints_3d[:, [self.pelvis_ind]]
+            opt_keypoints_3d = opt_output['model_joints'].detach()
+            opt_keypoints_3d = opt_keypoints_3d - opt_keypoints_3d[:, [self.pelvis_ind]]
             opt_mpjpe, opt_re = eval_pose(opt_keypoints_3d[:, self.keypoint_list], gt_keypoints_3d[:, 0, self.keypoint_list])
 
         # The 0-th sample always corresponds to the mode
