@@ -26,9 +26,11 @@ class Keypoint2DLoss(nn.Module):
         Returns:
             torch.Tensor: 2D keypoint loss.
         """
-        conf = gt_keypoints_2d[:, :, -1].unsqueeze(-1).clone()
-        batch_size = conf.shape[0]
-        loss = (conf * self.loss_fn(pred_keypoints_2d, gt_keypoints_2d[:, :, :-1])).sum(dim=(1,2))
+        conf = gt_keypoints_2d[..., 2:3]
+        # A missing annotation may contain NaNs. Mask before computing the
+        # elementwise loss so these coordinates cannot contaminate gradients.
+        target = torch.where(conf == 0, 0.0, gt_keypoints_2d[..., :2])
+        loss = conf * self.loss_fn(pred_keypoints_2d, target)
         return loss.sum()
 
 
