@@ -21,6 +21,12 @@ def hr_lspet_extract(dataset_path, out_path):
     # annotation files
     annot_file = os.path.join(dataset_path, 'joints.mat')
     joints = sio.loadmat(annot_file)['joints']
+    # Pairing is positional: one missing image shifts every later annotation.
+    if len(imgs) != joints.shape[2]:
+        raise ValueError(
+            f"Found {len(imgs)} PNG files in {dataset_path} but {joints.shape[2]} annotations "
+            f"in {annot_file}. Check for missing or extra images before generating the NPZ."
+        )
 
     # main loop
     for i, imgname in enumerate(imgs):
