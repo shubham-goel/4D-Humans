@@ -23,6 +23,7 @@ def main():
     parser.add_argument('--side_view', dest='side_view', action='store_true', default=False, help='If set, render side view also')
     parser.add_argument('--top_view', dest='top_view', action='store_true', default=False, help='If set, render top view also')
     parser.add_argument('--full_frame', dest='full_frame', action='store_true', default=False, help='If set, render all people together also')
+    parser.add_argument('--save_params', action='store_true', help='Save SMPL parameters and full-image camera per person as .npz')
     parser.add_argument('--save_mesh', dest='save_mesh', action='store_true', default=False, help='If set, save meshes to disk also')
     parser.add_argument('--detector', type=str, default='vitdet', choices=['vitdet', 'regnety'], help='Using regnety improves runtime')
     parser.add_argument('--batch_size', type=int, default=1, help='Batch size for inference/fitting')
@@ -97,6 +98,10 @@ def main():
             scaled_focal_length = model_cfg.EXTRA.FOCAL_LENGTH / model_cfg.MODEL.IMAGE_SIZE * img_size.max()
             pred_cam_t_full = cam_crop_to_full(pred_cam, box_center, box_size, img_size, scaled_focal_length).detach().cpu().numpy()
 
+            if args.save_params:
+                params = {key: value.detach().cpu().numpy() for key, value in out['pred_smpl_params'].items()}
+                focal_length = scaled_focal_length.item()
+
             # Render the result
             batch_size = batch['img'].shape[0]
             for n in range(batch_size):
@@ -141,6 +146,17 @@ def main():
                 cam_t = pred_cam_t_full[n]
                 all_verts.append(verts)
                 all_cam_t.append(cam_t)
+
+                if args.save_params:
+                    np.savez(
+                        os.path.join(args.out_folder, f'{img_fn}_{person_id}.npz'),
+                        global_orient=params['global_orient'][n],
+                        body_pose=params['body_pose'][n],
+                        betas=params['betas'][n],
+                        cam_t_full=cam_t,
+                        focal_length=focal_length,
+                        img_size=img_cv2.shape[1::-1],
+                    )
 
                 # Save all meshes to disk
                 if args.save_mesh:

@@ -38,6 +38,11 @@ python demo.py \
     --batch_size=48 --side_view --save_mesh --full_frame
 ```
 
+Add `--save_params` to write one `<image>_<person_id>.npz` per detected person, with the same stem as the rendered crop. This works without `--save_mesh`.
+
+- `global_orient` (1, 3, 3) and `body_pose` (23, 3, 3) are rotation matrices. To reuse them with SMPL, add a batch dimension and set `pose2rot=False`. The shape coefficients are in `betas` (10,).
+- `cam_t_full` (3,) is the translation used to render in the original image. For projection, add it to the model points and use `focal_length` in pixels with the principal point at half of `img_size` (width, height). These are the demo's camera estimates.
+
 ## Run tracking demo on videos
 Our tracker builds on PHALP, please install that first:
 ```bash
