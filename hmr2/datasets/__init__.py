@@ -66,15 +66,18 @@ class HMR2DataModule(pl.LightningDataModule):
         if self.train_dataset == None:
             self.train_dataset = MixedWebDataset(self.cfg, self.dataset_cfg, train=True).with_epoch(100_000).shuffle(4000)
             self.val_dataset = MixedWebDataset(self.cfg, self.dataset_cfg, train=False).shuffle(4000)
-            self.mocap_dataset = MoCapDataset(**to_lower(self.dataset_cfg[self.cfg.DATASETS.MOCAP]))
+            if self.cfg.LOSS_WEIGHTS.ADVERSARIAL > 0:
+                self.mocap_dataset = MoCapDataset(**to_lower(self.dataset_cfg[self.cfg.DATASETS.MOCAP]))
 
     def train_dataloader(self) -> Dict:
         """
         Setup training data loader.
         Returns:
-            Dict: Dictionary containing image and mocap data dataloaders
+            Dict: Image loader and, for adversarial training, the mocap loader.
         """
         train_dataloader = torch.utils.data.DataLoader(self.train_dataset, self.cfg.TRAIN.BATCH_SIZE, drop_last=True, num_workers=self.cfg.GENERAL.NUM_WORKERS, prefetch_factor=self.cfg.GENERAL.PREFETCH_FACTOR)
+        if self.mocap_dataset is None:
+            return {'img': train_dataloader}
         mocap_dataloader = torch.utils.data.DataLoader(self.mocap_dataset, self.cfg.TRAIN.NUM_TRAIN_SAMPLES * self.cfg.TRAIN.BATCH_SIZE, shuffle=True, drop_last=True, num_workers=1)
         return {'img': train_dataloader, 'mocap': mocap_dataloader}
 

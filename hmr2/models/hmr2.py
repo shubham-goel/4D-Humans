@@ -1,6 +1,6 @@
 import torch
 import pytorch_lightning as pl
-from typing import Any, Dict, Mapping, Tuple
+from typing import Any, Dict, Mapping, Tuple, Union
 
 from yacs.config import CfgNode
 
@@ -69,17 +69,16 @@ class HMR2(pl.LightningModule):
         all_params += list(self.backbone.parameters())
         return all_params
 
-    def configure_optimizers(self) -> Tuple[torch.optim.Optimizer, torch.optim.Optimizer]:
-        """
-        Setup model and distriminator Optimizers
-        Returns:
-            Tuple[torch.optim.Optimizer, torch.optim.Optimizer]: Model and discriminator optimizers
-        """
+    def configure_optimizers(self) -> Union[torch.optim.Optimizer, Tuple[torch.optim.Optimizer, torch.optim.Optimizer]]:
+        """Set up the model optimizer and, for adversarial training, the discriminator optimizer."""
         param_groups = [{'params': filter(lambda p: p.requires_grad, self.get_parameters()), 'lr': self.cfg.TRAIN.LR}]
 
         optimizer = torch.optim.AdamW(params=param_groups,
                                         # lr=self.cfg.TRAIN.LR,
                                         weight_decay=self.cfg.TRAIN.WEIGHT_DECAY)
+        if self.cfg.LOSS_WEIGHTS.ADVERSARIAL <= 0:
+            return optimizer
+
         optimizer_disc = torch.optim.AdamW(params=self.discriminator.parameters(),
                                             lr=self.cfg.TRAIN.LR,
                                             weight_decay=self.cfg.TRAIN.WEIGHT_DECAY)
@@ -298,9 +297,9 @@ class HMR2(pl.LightningModule):
             Dict: Dictionary containing regression output.
         """
         batch = joint_batch['img']
-        mocap_batch = joint_batch['mocap']
         optimizer = self.optimizers(use_pl_optimizer=True)
         if self.cfg.LOSS_WEIGHTS.ADVERSARIAL > 0:
+            mocap_batch = joint_batch['mocap']
             optimizer, optimizer_disc = optimizer
 
         batch_size = batch['img'].shape[0]
